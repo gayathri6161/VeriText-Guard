@@ -1,0 +1,5 @@
+Modern cloud storage platforms must remain reliable even during hardware failures in large data centers. Engineers design replicated storage clusters so read and write operations continue seamlessly when individual servers go offline for maintenance or unexpected power outages.
+
+Raft addresses this requirement by decomposing consensus into three understandable subproblems: leader election, log replication, and safety. A single elected leader accepts client writes, appends entries to its local log, and replicates those entries to follower nodes via heartbeat messages. Once a majority of nodes acknowledge an entry, the leader commits it and notifies followers. This clear separation of leadership roles simplifies implementation and debugging compared with earlier Paxos formulations.
+
+In academic systems coursework, implementing a minimal state-machine log helps students observe leader timeouts and quorum commits firsthand under simulated packet loss.

@@ -1,0 +1,5 @@
+During our campus workshop on responsible computing, students debated how automated software should assist rather than replace instructor judgment when reviewing essays. Several participants noted that false alarms can discourage first-year writers, especially when grading timelines are tight and technical explanations are unclear.
+
+From a governance perspective, the integration of automated evaluation tools into academic workflows necessitates transparent policy frameworks that balance operational efficiency with procedural fairness. Institutions deploying probabilistic screening mechanisms must establish explicit human-in-the-loop review protocols, communicate methodological limitations clearly to stakeholders, and ensure that quantitative indicators serve exclusively as preliminary decision-support signals rather than definitive determinants of academic integrity.
+
+Looking ahead, our department plans to pair clear citation workshops with plain-language reporting guides so students understand both source attribution and the boundaries of automated scoring.
