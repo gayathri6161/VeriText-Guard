@@ -12,6 +12,10 @@ spring:
   sql:
     init:
       mode: never
+  servlet:
+    multipart:
+      max-file-size: ${SPRING_MULTIPART_MAX_FILE_SIZE:15MB}
+      max-request-size: ${SPRING_MULTIPART_MAX_REQUEST_SIZE:16MB}
 
 server:
   port: ${SERVER_PORT:8080}
@@ -30,3 +34,41 @@ app:
     email: ${BOOTSTRAP_ADMIN_EMAIL:}
     password: ${BOOTSTRAP_ADMIN_PASSWORD:}
     full-name: ${BOOTSTRAP_ADMIN_FULL_NAME:System Administrator}
+  storage:
+    root-dir: ${STORAGE_ROOT_DIR:./var/veritext-storage}
+    staging-ttl-minutes: ${STORAGE_STAGING_TTL_MINUTES:60}
+    orphan-grace-minutes: ${STORAGE_ORPHAN_GRACE_MINUTES:60}
+    reconciliation-interval-ms: ${STORAGE_RECONCILIATION_INTERVAL_MS:3600000}
+  upload:
+    max-bytes: ${MAX_UPLOAD_BYTES:10485760}
+    max-filename-length: 255
+    retention-days: ${RETENTION_DAYS:180}
+    retention-purge-interval-ms: ${RETENTION_PURGE_INTERVAL_MS:3600000}
+  corpus:
+    seed-sample-enabled: ${CORPUS_SEED_SAMPLE_ENABLED:true}
+    sample-dir: ${CORPUS_SAMPLE_DIR:}
+  analysis:
+    # Step 7 Provisional Uncalibrated MVP Defaults (kept configurable; not empirically calibrated)
+    min-word-count: ${MIN_WORD_COUNT:50}
+    max-word-count: ${MAX_WORD_COUNT:50000}
+    stale-job-timeout-minutes: ${STALE_JOB_TIMEOUT_MINUTES:15}
+    stale-recovery-interval-ms: ${STALE_RECOVERY_INTERVAL_MS:300000}
+    async:
+      core-pool-size: ${ANALYSIS_CORE_POOL_SIZE:2}
+      max-pool-size: ${ANALYSIS_MAX_POOL_SIZE:4}
+      queue-capacity: ${ANALYSIS_QUEUE_CAPACITY:32}
+    plagiarism:
+      shingle-size: 5
+      min-match-words: 5
+      shingle-weight: 0.70
+      tfidf-weight: 0.30
+      low-threshold-pct: 1.00
+      moderate-threshold-pct: 20.00
+      high-threshold-pct: 50.00
+    ai-heuristic:
+      weight-sentence-variance: 0.35
+      weight-lexical-diversity: 0.30
+      weight-ngram-repetition: 0.20
+      weight-punctuation-uniformity: 0.15
+      moderate-threshold-score: 35.00
+      elevated-threshold-score: 70.00

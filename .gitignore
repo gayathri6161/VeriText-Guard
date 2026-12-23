@@ -31,3 +31,5 @@ Thumbs.db
 # Local Upload / Runtime Storage
 uploads/
 tmp/
+var/
+backend/var/

@@ -32,4 +32,6 @@ public interface UserRepository {
     void updateRole(UUID userId, UUID roleId, Instant updatedAt);
 
     long countActiveAdmins();
+
+    Optional<UUID> findFirstActiveAdminId();
 }

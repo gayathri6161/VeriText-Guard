@@ -166,4 +166,19 @@ public class JdbcUserRepository implements UserRepository {
         Long count = jdbcTemplate.queryForObject(sql, new MapSqlParameterSource(), Long.class);
         return count != null ? count : 0L;
     }
+
+    @Override
+    public Optional<UUID> findFirstActiveAdminId() {
+        String sql = """
+                SELECT u.user_id
+                FROM users u
+                INNER JOIN roles r ON r.role_id = u.role_id
+                WHERE r.role_name = 'ROLE_ADMIN' AND u.account_status = 'ACTIVE'
+                ORDER BY u.created_at ASC
+                LIMIT 1
+                """;
+        return jdbcTemplate.query(sql, new MapSqlParameterSource(), (rs, rowNum) -> rs.getObject("user_id", UUID.class))
+                .stream()
+                .findFirst();
+    }
 }
