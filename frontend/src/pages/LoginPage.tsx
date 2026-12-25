@@ -8,7 +8,7 @@ interface LoginPageProps {
 }
 
 export function LoginPage({ onNavigate }: LoginPageProps) {
-  const { setUser } = useAuth();
+  const { setUser, sessionExpired, clearSessionExpired } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -17,6 +17,7 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    clearSessionExpired();
     setSubmitting(true);
 
     try {
@@ -46,6 +47,12 @@ export function LoginPage({ onNavigate }: LoginPageProps) {
       <p className="vtg-subtitle">
         Use your registered credentials to access your role dashboard.
       </p>
+
+      {sessionExpired && !errorMessage && (
+        <div className="vtg-notice" role="status">
+          Your session has expired. Please sign in again to continue.
+        </div>
+      )}
 
       {errorMessage && (
         <div className="vtg-alert-error" role="alert">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useAuth } from "../context/AuthContext";
-import type { RoleName } from "../types/auth";
+import { getDefaultHomeForRole, normalizePathname } from "../routes";
 
 interface AppShellProps {
   currentPath: string;
@@ -8,23 +8,20 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-function getHomeForRole(role: RoleName): string {
-  switch (role) {
-    case "ROLE_STUDENT":
-      return "/student";
-    case "ROLE_FACULTY":
-      return "/faculty";
-    case "ROLE_ADMIN":
-      return "/admin";
-  }
-}
-
 export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
   const { user, logout } = useAuth();
+  const pathname = normalizePathname(currentPath);
 
   const handleLogout = async () => {
     await logout();
     onNavigate("/login");
+  };
+
+  const navClass = (targetPath: string, prefixMatch = false) => {
+    const isActive = prefixMatch
+      ? pathname === targetPath || pathname.startsWith(targetPath + "/")
+      : pathname === targetPath;
+    return isActive ? "vtg-nav-btn active" : "vtg-nav-btn";
   };
 
   return (
@@ -43,14 +40,14 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
               <>
                 <button
                   type="button"
-                  className={currentPath === "/login" ? "vtg-nav-btn active" : "vtg-nav-btn"}
+                  className={navClass("/login")}
                   onClick={() => onNavigate("/login")}
                 >
                   Log In
                 </button>
                 <button
                   type="button"
-                  className={currentPath === "/register" ? "vtg-nav-btn active" : "vtg-nav-btn"}
+                  className={navClass("/register")}
                   onClick={() => onNavigate("/register")}
                 >
                   Register
@@ -60,24 +57,64 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
             {user && (
               <button
                 type="button"
-                className="vtg-nav-btn"
-                onClick={() => onNavigate(getHomeForRole(user.roleName))}
+                className={navClass(getDefaultHomeForRole(user.roleName))}
+                onClick={() => onNavigate(getDefaultHomeForRole(user.roleName))}
               >
                 Dashboard
               </button>
+            )}
+            {(user?.roleName === "ROLE_STUDENT" ||
+              user?.roleName === "ROLE_FACULTY") && (
+              <>
+                <button
+                  type="button"
+                  className={navClass("/upload")}
+                  onClick={() => onNavigate("/upload")}
+                >
+                  Upload
+                </button>
+                <button
+                  type="button"
+                  className={navClass("/history")}
+                  onClick={() => onNavigate("/history")}
+                >
+                  History
+                </button>
+              </>
             )}
             {user?.roleName === "ROLE_ADMIN" && (
               <>
                 <button
                   type="button"
-                  className={currentPath === "/admin/users" ? "vtg-nav-btn active" : "vtg-nav-btn"}
+                  className={navClass("/admin/users")}
                   onClick={() => onNavigate("/admin/users")}
                 >
                   Users
                 </button>
                 <button
                   type="button"
-                  className={currentPath === "/admin/audit-logs" ? "vtg-nav-btn active" : "vtg-nav-btn"}
+                  className={navClass("/admin/jobs")}
+                  onClick={() => onNavigate("/admin/jobs")}
+                >
+                  Jobs
+                </button>
+                <button
+                  type="button"
+                  className={navClass("/admin/corpus")}
+                  onClick={() => onNavigate("/admin/corpus")}
+                >
+                  Corpus
+                </button>
+                <button
+                  type="button"
+                  className={navClass("/admin/config")}
+                  onClick={() => onNavigate("/admin/config")}
+                >
+                  Config
+                </button>
+                <button
+                  type="button"
+                  className={navClass("/admin/audit-logs")}
                   onClick={() => onNavigate("/admin/audit-logs")}
                 >
                   Audit Logs
@@ -102,7 +139,7 @@ export function AppShell({ currentPath, onNavigate, children }: AppShellProps) {
               </button>
             </>
           ) : (
-            <span className="vtg-badge">Step 6 Auth Foundation</span>
+            <span className="vtg-badge">Academic Verification Portal</span>
           )}
         </div>
       </header>

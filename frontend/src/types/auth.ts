@@ -56,6 +56,12 @@ export interface AuditEventItem {
   detailsSummary: string | null;
 }
 
+export interface ReviewerOption {
+  userId: string;
+  fullName: string;
+  email: string;
+}
+
 export interface ApiErrorPayload {
   requestId?: string;
   timestamp?: string;
