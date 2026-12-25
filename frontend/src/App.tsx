@@ -6,12 +6,14 @@ import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { FacultyDashboardPage } from "./pages/FacultyDashboardPage";
+import { JobStatusPage } from "./pages/JobStatusPage";
 import { LandingPlaceholderPage } from "./pages/LandingPlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { RoutePlaceholderPage } from "./pages/RoutePlaceholderPage";
 import { StudentDashboardPage } from "./pages/StudentDashboardPage";
+import { UploadPage } from "./pages/UploadPage";
 import { matchRoute, normalizePathname } from "./routes";
 
 function getInitialPath(): string {
@@ -79,11 +81,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Document Upload"
-              routePath={route.pathname}
-              description="Document upload UI (.txt, .pdf, .docx) will be enabled in Substep 8.3."
-            />
+            <UploadPage onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "history":
@@ -105,11 +103,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Processing Job Status"
-              routePath={route.pathname}
-              description={`Job status polling for ${route.jobId} will be enabled in Substep 8.3.`}
-            />
+            <JobStatusPage jobId={route.jobId} onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "report":
