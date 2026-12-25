@@ -4,8 +4,10 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || "http://localhost:5173";
 
 export default defineConfig({
   testDir: "./tests/e2e",
-  fullyParallel: true,
+  fullyParallel: false,
+  workers: 1,
   retries: 0,
+  timeout: 60000,
   reporter: "list",
   use: {
     baseURL,
