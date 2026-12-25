@@ -10,6 +10,7 @@ import com.veritextguard.service.AnalysisWorkerService;
 import com.veritextguard.service.AuditService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -36,7 +37,7 @@ public class ProcessingJobRecoveryRunner implements ApplicationRunner {
     private final UploadedDocumentRepository uploadedDocumentRepository;
     private final TextExtractionRepository textExtractionRepository;
     private final AnalysisWorkerService analysisWorkerService;
-    private final AnalysisProperties analysisProperties;
+    private final RuntimeConfigService runtimeConfigService;
     private final AuditService auditService;
 
     public ProcessingJobRecoveryRunner(
@@ -47,11 +48,34 @@ public class ProcessingJobRecoveryRunner implements ApplicationRunner {
             AnalysisProperties analysisProperties,
             AuditService auditService
     ) {
+        this(
+                processingJobRepository,
+                uploadedDocumentRepository,
+                textExtractionRepository,
+                analysisWorkerService,
+                RuntimeConfigService.fromProperties(
+                        new UploadProperties(10_485_760L, 255, 180),
+                        analysisProperties,
+                        new StorageProperties(null, 60, 60, 3_600_000L)
+                ),
+                auditService
+        );
+    }
+
+    @Autowired
+    public ProcessingJobRecoveryRunner(
+            ProcessingJobRepository processingJobRepository,
+            UploadedDocumentRepository uploadedDocumentRepository,
+            TextExtractionRepository textExtractionRepository,
+            AnalysisWorkerService analysisWorkerService,
+            RuntimeConfigService runtimeConfigService,
+            AuditService auditService
+    ) {
         this.processingJobRepository = processingJobRepository;
         this.uploadedDocumentRepository = uploadedDocumentRepository;
         this.textExtractionRepository = textExtractionRepository;
         this.analysisWorkerService = analysisWorkerService;
-        this.analysisProperties = analysisProperties;
+        this.runtimeConfigService = runtimeConfigService;
         this.auditService = auditService;
     }
 
@@ -68,7 +92,9 @@ public class ProcessingJobRecoveryRunner implements ApplicationRunner {
         try {
             List<ProcessingJobEntity> inFlight = processingJobRepository.findInFlightJobs();
             Instant now = Instant.now();
-            Instant staleCutoff = now.minus(Duration.ofMinutes(analysisProperties.staleJobTimeoutMinutes()));
+            Instant staleCutoff = now.minus(
+                    Duration.ofMinutes(runtimeConfigService.getSnapshot().staleJobTimeoutMinutes())
+            );
 
             for (ProcessingJobEntity job : inFlight) {
                 if (job.jobStatus() == JobStatus.PROCESSING) {
@@ -150,7 +176,9 @@ public class ProcessingJobRecoveryRunner implements ApplicationRunner {
         try {
             List<ProcessingJobEntity> inFlight = processingJobRepository.findInFlightJobs();
             Instant now = Instant.now();
-            Instant staleCutoff = now.minus(Duration.ofMinutes(analysisProperties.staleJobTimeoutMinutes()));
+            Instant staleCutoff = now.minus(
+                    Duration.ofMinutes(runtimeConfigService.getSnapshot().staleJobTimeoutMinutes())
+            );
 
             for (ProcessingJobEntity job : inFlight) {
                 if (job.jobStatus() == JobStatus.PROCESSING) {

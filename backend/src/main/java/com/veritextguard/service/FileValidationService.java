@@ -1,7 +1,11 @@
 package com.veritextguard.service;
 
+import com.veritextguard.config.AnalysisProperties;
+import com.veritextguard.config.RuntimeConfigService;
+import com.veritextguard.config.StorageProperties;
 import com.veritextguard.config.UploadProperties;
 import com.veritextguard.exception.ApiException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -40,9 +44,23 @@ public class FileValidationService {
     private static final int MAX_ZIP_INSPECTION_ENTRIES = 1000;
 
     private final UploadProperties uploadProperties;
+    private final RuntimeConfigService runtimeConfigService;
 
     public FileValidationService(UploadProperties uploadProperties) {
+        this(
+                uploadProperties,
+                RuntimeConfigService.fromProperties(
+                        uploadProperties,
+                        new AnalysisProperties(50, 50_000, 15, null, null, null),
+                        new StorageProperties(null, 60, 60, 3_600_000L)
+                )
+        );
+    }
+
+    @Autowired
+    public FileValidationService(UploadProperties uploadProperties, RuntimeConfigService runtimeConfigService) {
         this.uploadProperties = uploadProperties;
+        this.runtimeConfigService = runtimeConfigService;
     }
 
     public ValidatedUpload validate(MultipartFile file) {
@@ -75,12 +93,13 @@ public class FileValidationService {
             );
         }
 
-        if (content.length > uploadProperties.maxBytes()) {
+        long configuredMaxBytes = runtimeConfigService.getSnapshot().maxUploadBytes();
+        if (content.length > configuredMaxBytes) {
             throw new ApiException(
                     HttpStatus.PAYLOAD_TOO_LARGE,
                     "ERR_FILE_TOO_LARGE",
-                    "File exceeds the maximum allowed upload size of " + uploadProperties.maxBytes() + " bytes.",
-                    Map.of("maxAllowedBytes", uploadProperties.maxBytes())
+                    "File exceeds the maximum allowed upload size of " + configuredMaxBytes + " bytes.",
+                    Map.of("maxAllowedBytes", configuredMaxBytes)
             );
         }
 
@@ -209,8 +228,9 @@ public class FileValidationService {
                 || content[3] != 0x04) {
             return false;
         }
-        long maxEntryBytes = Math.max(uploadProperties.maxBytes() * 5L, 50L * 1024L * 1024L);
-        long maxTotalBytes = Math.max(uploadProperties.maxBytes() * 10L, 100L * 1024L * 1024L);
+        long configuredMaxBytes = runtimeConfigService.getSnapshot().maxUploadBytes();
+        long maxEntryBytes = Math.max(configuredMaxBytes * 5L, 50L * 1024L * 1024L);
+        long maxTotalBytes = Math.max(configuredMaxBytes * 10L, 100L * 1024L * 1024L);
         boolean hasContentTypes = false;
         boolean hasWordDocument = false;
         long totalInflated = 0L;

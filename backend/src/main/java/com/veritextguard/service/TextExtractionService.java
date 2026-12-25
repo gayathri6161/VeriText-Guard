@@ -1,10 +1,13 @@
 package com.veritextguard.service;
 
 import com.veritextguard.config.AnalysisProperties;
+import com.veritextguard.config.RuntimeConfigService;
+import com.veritextguard.config.StorageProperties;
 import com.veritextguard.config.UploadProperties;
 import com.veritextguard.entity.ExtractionStatus;
 import com.veritextguard.exception.ApiException;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.InvalidPasswordException;
@@ -31,12 +34,24 @@ public class TextExtractionService {
     private static final Pattern MULTI_NEWLINE = Pattern.compile("\\n{3,}");
     private static final Pattern WHITESPACE_SPLIT = Pattern.compile("\\s+");
 
-    private final AnalysisProperties analysisProperties;
+    private final RuntimeConfigService runtimeConfigService;
     private final UploadProperties uploadProperties;
 
     public TextExtractionService(AnalysisProperties analysisProperties, UploadProperties uploadProperties) {
-        this.analysisProperties = analysisProperties;
+        this(
+                uploadProperties,
+                RuntimeConfigService.fromProperties(
+                        uploadProperties,
+                        analysisProperties,
+                        new StorageProperties(null, 60, 60, 3_600_000L)
+                )
+        );
+    }
+
+    @Autowired
+    public TextExtractionService(UploadProperties uploadProperties, RuntimeConfigService runtimeConfigService) {
         this.uploadProperties = uploadProperties;
+        this.runtimeConfigService = runtimeConfigService;
     }
 
     @PostConstruct
@@ -70,21 +85,22 @@ public class TextExtractionService {
         int wordCount = countWords(normalized);
         int characterCount = normalized.length();
 
-        if (wordCount < analysisProperties.minWordCount()) {
+        RuntimeConfigService.RuntimeConfigSnapshot cfg = runtimeConfigService.getSnapshot();
+        if (wordCount < cfg.minWordCount()) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "ERR_TEXT_BELOW_MIN_WORDS",
                     "Extracted text contains " + wordCount + " words, which is below the minimum required "
-                            + analysisProperties.minWordCount() + " words."
+                            + cfg.minWordCount() + " words."
             );
         }
 
-        if (wordCount > analysisProperties.maxWordCount()) {
+        if (wordCount > cfg.maxWordCount()) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,
                     "ERR_DOCUMENT_TOO_LONG",
                     "Extracted text contains " + wordCount + " words, exceeding the configured upper safety limit of "
-                            + analysisProperties.maxWordCount() + " words."
+                            + cfg.maxWordCount() + " words."
             );
         }
 

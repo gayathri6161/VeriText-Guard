@@ -1,5 +1,8 @@
 package com.veritextguard.service;
 
+import com.veritextguard.config.AnalysisProperties;
+import com.veritextguard.config.RuntimeConfigService;
+import com.veritextguard.config.StorageProperties;
 import com.veritextguard.config.UploadProperties;
 import com.veritextguard.dto.DocumentDetailResponse;
 import com.veritextguard.dto.DocumentSummaryResponse;
@@ -21,6 +24,7 @@ import com.veritextguard.repository.UploadedDocumentRepository;
 import com.veritextguard.repository.UserRepository;
 import com.veritextguard.security.VeriTextUserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -54,7 +58,7 @@ public class DocumentService {
     private final FileStorageService fileStorageService;
     private final DocumentAccessPolicy documentAccessPolicy;
     private final AuditService auditService;
-    private final UploadProperties uploadProperties;
+    private final RuntimeConfigService runtimeConfigService;
     private final TransactionTemplate transactionTemplate;
 
     public DocumentService(
@@ -71,6 +75,41 @@ public class DocumentService {
             UploadProperties uploadProperties,
             PlatformTransactionManager transactionManager
     ) {
+        this(
+                uploadedDocumentRepository,
+                documentMetadataRepository,
+                textExtractionRepository,
+                plagiarismResultRepository,
+                userRepository,
+                fileValidationService,
+                textExtractionService,
+                fileStorageService,
+                documentAccessPolicy,
+                auditService,
+                RuntimeConfigService.fromProperties(
+                        uploadProperties,
+                        new AnalysisProperties(50, 50_000, 15, null, null, null),
+                        new StorageProperties(null, 60, 60, 3_600_000L)
+                ),
+                transactionManager
+        );
+    }
+
+    @Autowired
+    public DocumentService(
+            UploadedDocumentRepository uploadedDocumentRepository,
+            DocumentMetadataRepository documentMetadataRepository,
+            TextExtractionRepository textExtractionRepository,
+            PlagiarismResultRepository plagiarismResultRepository,
+            UserRepository userRepository,
+            FileValidationService fileValidationService,
+            TextExtractionService textExtractionService,
+            FileStorageService fileStorageService,
+            DocumentAccessPolicy documentAccessPolicy,
+            AuditService auditService,
+            RuntimeConfigService runtimeConfigService,
+            PlatformTransactionManager transactionManager
+    ) {
         this.uploadedDocumentRepository = uploadedDocumentRepository;
         this.documentMetadataRepository = documentMetadataRepository;
         this.textExtractionRepository = textExtractionRepository;
@@ -81,7 +120,7 @@ public class DocumentService {
         this.fileStorageService = fileStorageService;
         this.documentAccessPolicy = documentAccessPolicy;
         this.auditService = auditService;
-        this.uploadProperties = uploadProperties;
+        this.runtimeConfigService = runtimeConfigService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -131,7 +170,8 @@ public class DocumentService {
 
         UUID documentId = UUID.randomUUID();
         Instant now = Instant.now();
-        Instant retentionExpiresAt = now.plus(uploadProperties.retentionDays(), ChronoUnit.DAYS);
+        // Retention updates apply strictly to new uploads; existing retention_expires_at rows remain untouched.
+        Instant retentionExpiresAt = now.plus(runtimeConfigService.getSnapshot().retentionDays(), ChronoUnit.DAYS);
 
         try {
             return transactionTemplate.execute(status -> {

@@ -1,9 +1,13 @@
 package com.veritextguard.service;
 
+import com.veritextguard.config.AnalysisProperties;
+import com.veritextguard.config.RuntimeConfigService;
 import com.veritextguard.config.StorageProperties;
+import com.veritextguard.config.UploadProperties;
 import com.veritextguard.repository.UploadedDocumentRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -24,15 +28,36 @@ public class StorageReconciliationService {
     private final UploadedDocumentRepository uploadedDocumentRepository;
     private final FileStorageService fileStorageService;
     private final StorageProperties storageProperties;
+    private final RuntimeConfigService runtimeConfigService;
 
     public StorageReconciliationService(
             UploadedDocumentRepository uploadedDocumentRepository,
             FileStorageService fileStorageService,
             StorageProperties storageProperties
     ) {
+        this(
+                uploadedDocumentRepository,
+                fileStorageService,
+                storageProperties,
+                RuntimeConfigService.fromProperties(
+                        new UploadProperties(10_485_760L, 255, 180),
+                        new AnalysisProperties(50, 50_000, 15, null, null, null),
+                        storageProperties
+                )
+        );
+    }
+
+    @Autowired
+    public StorageReconciliationService(
+            UploadedDocumentRepository uploadedDocumentRepository,
+            FileStorageService fileStorageService,
+            StorageProperties storageProperties,
+            RuntimeConfigService runtimeConfigService
+    ) {
         this.uploadedDocumentRepository = uploadedDocumentRepository;
         this.fileStorageService = fileStorageService;
         this.storageProperties = storageProperties;
+        this.runtimeConfigService = runtimeConfigService;
     }
 
     @Scheduled(fixedDelayString = "${app.storage.reconciliation-interval-ms:3600000}")
@@ -47,7 +72,9 @@ public class StorageReconciliationService {
                 }
             }
 
-            Instant orphanCutoff = Instant.now().minus(Duration.ofMinutes(storageProperties.orphanGraceMinutes()));
+            Instant orphanCutoff = Instant.now().minus(
+                    Duration.ofMinutes(runtimeConfigService.getSnapshot().orphanGraceMinutes())
+            );
             List<FileStorageService.StoredFileInfo> storedFiles = fileStorageService.listStoredUploadFiles();
             for (FileStorageService.StoredFileInfo file : storedFiles) {
                 if (!file.lastModifiedAt().isBefore(orphanCutoff)) {

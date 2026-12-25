@@ -181,4 +181,24 @@ public class JdbcUserRepository implements UserRepository {
                 .stream()
                 .findFirst();
     }
+
+    @Override
+    public List<ReviewerSummary> findActiveFacultyReviewers() {
+        String sql = """
+                SELECT u.user_id, u.full_name, u.email
+                FROM users u
+                INNER JOIN roles r ON r.role_id = u.role_id
+                WHERE r.role_name = 'ROLE_FACULTY' AND u.account_status = 'ACTIVE'
+                ORDER BY u.full_name ASC, u.email ASC
+                """;
+        return jdbcTemplate.query(
+                sql,
+                new MapSqlParameterSource(),
+                (rs, rowNum) -> new ReviewerSummary(
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("full_name"),
+                        rs.getString("email")
+                )
+        );
+    }
 }

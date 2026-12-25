@@ -6,6 +6,7 @@ import com.veritextguard.entity.RoleName;
 import com.veritextguard.entity.UserEntity;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,4 +35,9 @@ public interface UserRepository {
     long countActiveAdmins();
 
     Optional<UUID> findFirstActiveAdminId();
+
+    List<ReviewerSummary> findActiveFacultyReviewers();
+
+    record ReviewerSummary(UUID userId, String fullName, String email) {
+    }
 }
