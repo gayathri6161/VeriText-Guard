@@ -5,7 +5,9 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
+import { CombinedReportPage } from "./pages/CombinedReportPage";
 import { FacultyDashboardPage } from "./pages/FacultyDashboardPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { JobStatusPage } from "./pages/JobStatusPage";
 import { LandingPlaceholderPage } from "./pages/LandingPlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -90,11 +92,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Analysis History"
-              routePath={route.pathname}
-              description="Role-scoped analysis history UI will be enabled in Substep 8.4."
-            />
+            <HistoryPage onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "jobStatus":
@@ -112,11 +110,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Combined Analysis Report"
-              routePath={route.pathname}
-              description={`Combined report view and PDF download for ${route.reportId} will be enabled in Substep 8.4.`}
-            />
+            <CombinedReportPage reportId={route.reportId} onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "adminDashboard":
