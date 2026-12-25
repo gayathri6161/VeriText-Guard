@@ -718,3 +718,14 @@ body {
 .vtg-actions-wrap {
   flex-wrap: wrap;
 }
+
+.outcome-SUCCESS {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.outcome-DENIED,
+.outcome-FAILURE {
+  background: #fee2e2;
+  color: #991b1b;
+}

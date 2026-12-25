@@ -28,6 +28,9 @@ export interface AdminUserQuery {
 export interface AuditLogQuery {
   actionType?: string;
   outcome?: string;
+  actorUserId?: string;
+  fromDate?: string;
+  toDate?: string;
   page?: number;
   size?: number;
 }
@@ -73,6 +76,9 @@ export function fetchAuditLogs(
   const params = new URLSearchParams();
   if (query.actionType) params.set("actionType", query.actionType);
   if (query.outcome) params.set("outcome", query.outcome);
+  if (query.actorUserId) params.set("actorUserId", query.actorUserId);
+  if (query.fromDate) params.set("fromDate", query.fromDate);
+  if (query.toDate) params.set("toDate", query.toDate);
   params.set("page", String(query.page ?? 0));
   params.set("size", String(query.size ?? 20));
   return apiRequest<PagedResponse<AuditEventItem>>(

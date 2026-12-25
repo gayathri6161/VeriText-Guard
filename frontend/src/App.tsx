@@ -3,7 +3,10 @@ import { AppShell } from "./components/AppShell";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { AdminAuditLogsPage } from "./pages/AdminAuditLogsPage";
+import { AdminConfigPage } from "./pages/AdminConfigPage";
+import { AdminCorpusPage } from "./pages/AdminCorpusPage";
 import { AdminDashboardPage } from "./pages/AdminDashboardPage";
+import { AdminJobsPage } from "./pages/AdminJobsPage";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { CombinedReportPage } from "./pages/CombinedReportPage";
 import { FacultyDashboardPage } from "./pages/FacultyDashboardPage";
@@ -13,7 +16,6 @@ import { LandingPlaceholderPage } from "./pages/LandingPlaceholderPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
-import { RoutePlaceholderPage } from "./pages/RoutePlaceholderPage";
 import { StudentDashboardPage } from "./pages/StudentDashboardPage";
 import { UploadPage } from "./pages/UploadPage";
 import { matchRoute, normalizePathname } from "./routes";
@@ -146,11 +148,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="System Processing Jobs"
-              routePath={route.pathname}
-              description="Metadata-only processing job monitor will be enabled in Substep 8.6."
-            />
+            <AdminJobsPage />
           </ProtectedRoute>
         );
       case "adminCorpus":
@@ -159,11 +157,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Reference Corpus Management"
-              routePath={route.pathname}
-              description="Reference corpus provenance management UI will be enabled in Substep 8.6."
-            />
+            <AdminCorpusPage />
           </ProtectedRoute>
         );
       case "adminConfig":
@@ -172,11 +166,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <RoutePlaceholderPage
-              title="Runtime Configuration"
-              routePath={route.pathname}
-              description="Runtime configuration settings UI will be enabled in Substep 8.6."
-            />
+            <AdminConfigPage />
           </ProtectedRoute>
         );
       case "notFound":
