@@ -349,6 +349,19 @@ describe("Substep 8.3 JobStatusPage & useJobPolling", () => {
             errorCode: "ERR_ACCESS_DENIED",
             message: "You do not have permission to access results for this document."
           })
+      })
+      // FacultyDashboardPage initial loads after navigating Back to Dashboard
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () =>
+          JSON.stringify({
+            content: [],
+            page: 0,
+            size: 20,
+            totalElements: 0,
+            totalPages: 0
+          })
       });
 
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -374,5 +387,8 @@ describe("Substep 8.3 JobStatusPage & useJobPolling", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/faculty");
     });
+    expect(
+      await screen.findByText(/No student documents have been explicitly shared with you/i)
+    ).toBeInTheDocument();
   });
 });

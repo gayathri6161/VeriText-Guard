@@ -40,25 +40,62 @@ describe("Substep 8.2 routing, AuthContext lifecycle, and session expiration", (
       resolveMe = resolve;
     });
 
-    const fetchMock = jest
-      .fn()
-      .mockReturnValueOnce(mePromise)
-      .mockResolvedValueOnce({
+    let meCalls = 0;
+    const fetchMock = jest.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.endsWith("/auth/me") && meCalls === 0) {
+        meCalls++;
+        return mePromise as Promise<Response>;
+      }
+      if (url.endsWith("/health")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => "{}"
+        });
+      }
+      if (url.endsWith("/auth/logout") && method === "POST") {
+        return Promise.resolve({
+          ok: true,
+          status: 204,
+          text: async () => ""
+        });
+      }
+      if (url.includes("/history") || url.includes("/documents?")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () =>
+            JSON.stringify({
+              content: [],
+              page: 0,
+              size: 20,
+              totalElements: 0,
+              totalPages: 0
+            })
+        });
+      }
+      if (url.endsWith("/reviewers")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => "[]"
+        });
+      }
+      return Promise.resolve({
         ok: true,
         status: 200,
         text: async () => "{}"
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 204,
-        text: async () => ""
       });
+    });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     render(<App initialPath="/student" />);
 
     expect(screen.getByText(/Checking authenticated session/i)).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(meCalls).toBe(1);
 
     await act(async () => {
       resolveMe({
@@ -69,7 +106,7 @@ describe("Substep 8.2 routing, AuthContext lifecycle, and session expiration", (
     });
 
     expect(
-      await screen.findByRole("heading", { name: /Student Dashboard/i })
+      await screen.findByText(/You have not uploaded any documents yet/i)
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Log Out/i }));
@@ -139,43 +176,81 @@ describe("Substep 8.2 routing, AuthContext lifecycle, and session expiration", (
   });
 
   it("clears user and redirects to /login on protected 401 session expiration, but stays signed in on 403", async () => {
-    const fetchMock = jest
-      .fn()
-      // Initial /auth/me -> authenticated Student
-      .mockResolvedValueOnce({
-        ok: true,
-        status: 200,
-        text: async () => JSON.stringify(studentUser)
-      })
-      // 403 Forbidden should NOT clear session
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 403,
-        statusText: "Forbidden",
-        text: async () =>
-          JSON.stringify({
-            status: 403,
-            errorCode: "ERR_ACCESS_DENIED",
-            message: "Forbidden"
-          })
-      })
-      // 401 Unauthorized on protected endpoint clears session & redirects
-      .mockResolvedValueOnce({
-        ok: false,
-        status: 401,
-        statusText: "Unauthorized",
-        text: async () =>
-          JSON.stringify({
-            status: 401,
-            errorCode: "ERR_UNAUTHORIZED",
-            message: "Session expired"
-          })
-      });
+    let historyCalls = 0;
+    const fetchMock = jest.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/auth/me")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify(studentUser)
+        });
+      }
+      if (url.includes("/documents?") || url.endsWith("/reviewers")) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          text: async () =>
+            url.endsWith("/reviewers")
+              ? "[]"
+              : JSON.stringify({
+                  content: [],
+                  page: 0,
+                  size: 20,
+                  totalElements: 0,
+                  totalPages: 0
+                })
+        });
+      }
+      if (url.includes("/admin/metrics")) {
+        return Promise.resolve({
+          ok: false,
+          status: 403,
+          statusText: "Forbidden",
+          text: async () =>
+            JSON.stringify({
+              status: 403,
+              errorCode: "ERR_ACCESS_DENIED",
+              message: "Forbidden"
+            })
+        });
+      }
+      if (url.includes("/history")) {
+        historyCalls++;
+        // First call is StudentDashboardPage initial load; second call is explicit expired-session check
+        if (historyCalls === 1) {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                content: [],
+                page: 0,
+                size: 20,
+                totalElements: 0,
+                totalPages: 0
+              })
+          });
+        }
+        return Promise.resolve({
+          ok: false,
+          status: 401,
+          statusText: "Unauthorized",
+          text: async () =>
+            JSON.stringify({
+              status: 401,
+              errorCode: "ERR_UNAUTHORIZED",
+              message: "Session expired"
+            })
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, text: async () => "{}" });
+    });
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     render(<App initialPath="/student" />);
     expect(
-      await screen.findByRole("heading", { name: /Student Dashboard/i })
+      await screen.findByText(/You have not uploaded any documents yet/i)
     ).toBeInTheDocument();
 
     await expect(apiRequest("/admin/metrics")).rejects.toMatchObject({ status: 403 });

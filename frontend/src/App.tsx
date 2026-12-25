@@ -65,7 +65,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <StudentDashboardPage />
+            <StudentDashboardPage onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "facultyDashboard":
@@ -74,7 +74,7 @@ export function AppContent({ initialPath }: { initialPath?: string }) {
             allowedRoles={route.allowedRoles}
             onNavigate={navigate}
           >
-            <FacultyDashboardPage />
+            <FacultyDashboardPage onNavigate={navigate} />
           </ProtectedRoute>
         );
       case "upload":
