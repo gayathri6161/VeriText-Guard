@@ -1,6 +1,10 @@
 spring:
   application:
     name: veritext-guard-backend
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:./.env[.properties]
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:veritext_guard_dev}}
     username: ${SPRING_DATASOURCE_USERNAME:}
@@ -8,7 +12,7 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       initialization-fail-timeout: -1
-      connection-timeout: 2000
+      connection-timeout: 10000
   sql:
     init:
       mode: never
